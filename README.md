@@ -459,6 +459,66 @@ what turned "the same site is either <1m^2 or basically infinite depending
 on where you put it" from a vague warning into a concrete go/no-go check
 per candidate.
 
+*Derivation of the formula and the 142.0 constant.* This is the bistatic
+radar equation with a flat plate as the target. With isotropic antennas
+at both ends, the received/transmitted power ratio is
+
+    Pr/Pt = (lambda^2 * sigma) / ((4*pi)^3 * R1^2 * R2^2)
+
+where R1, R2 are the two leg lengths in meters and sigma is the plate's
+radar cross-section. For a flat plate viewed in the specular direction,
+sigma = 4*pi*Ae^2 / lambda^2. Substituting:
+
+    Pr/Pt = Ae^2 / ((4*pi)^2 * R1^2 * R2^2)
+
+so the wavelength cancels, which is why the result is frequency-
+independent. Path loss is the inverse, in dB:
+
+    L_dB = 20*log10(4*pi) + 20*log10(R1) + 20*log10(R2) - 20*log10(Ae)
+
+with R in meters. Converting each distance to km (R = 1000*d) adds
+20*log10(1000) = 60 dB per leg, 120 dB total, so the constant becomes
+20*log10(4*pi) + 120 = 21.98 + 120 = 141.98, which rounds to the 142.0
+used above.
+
+*Closing the link.* The transmitter's power is entered as ERP and
+converted to EIRP (ERP referenced to a half-wave dipole; the dipole's
+2.15 dB gain over isotropic is added back):
+
+    EIRP_dBm = 10*log10(ERP_watts * 1000) + 2.15        (140 W -> 53.61 dBm)
+
+The link closes when the received power meets the receiver's
+sensitivity (taken as -100 dBm, a 0 dBi handset):
+
+    EIRP_dBm - L_dB >= -100
+
+Solving for the smallest effective area:
+
+    X = 142.0 + 20*log10(d1) + 20*log10(d2) - EIRP_dBm - 100
+    Ae = 10^(X / 20)
+
+*Geometry.* The plate's normal must bisect the bearing to the transmitter
+and the bearing to the target. If phi is the angle between those two
+bearings as seen from the plate (folded into 0-180 deg), then
+
+    theta = phi / 2        A = Ae / cos(theta)
+
+As phi approaches 180 deg the transmitter and target are nearly in line
+with the plate, theta approaches 90 deg, cos(theta) approaches 0, and the
+required physical area grows without bound -- the grazing-incidence
+problem described above.
+
+*Assumptions and limits.* The result is a minimum size, not a design
+size: it has zero fade margin, assumes a 0 dBi receive antenna with no
+body or building loss, assumes the transmitter's full ERP is aimed at the
+plate (sector antenna pattern ignored), and treats each leg as clear
+free-space line of sight (confirmed separately with `los_check`). It
+also assumes the plate is in the far field of both legs (d > 2*D^2/lambda;
+about 7 m for a ~1 m plate at 869 MHz, comfortably satisfied here) and is
+perfectly flat and perfectly aimed. Allow margin for aiming error,
+polarization mismatch, and weather before building anything from these
+numbers.
+
 **Result.** Best site found: the Park County Sheriff's Office lot
 (44.157895,-108.870449), on a 40ft mast. Confirmed clear (fresh
 `los_check` run, not just distance/elevation estimates) to both towers
